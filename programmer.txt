@@ -633,21 +633,9 @@
 1:00 Int 6: DS M8 (alt 9) – sidste!
 
 # Oscar Svärd
-// Vasaprogram udviklet af Ulrich Ghisler til Oscar Svärd (Vasaloppet 2003, 2005, 2007 · Marcialonga 2010). Fra Nov – torsdage.
+// Vasaprogram udviklet af Ulrich Ghisler til Oscar Svärd (Vasaloppet 2003, 2005, 2007 · Marcialonga 2010). Hovedserien fra Nov – torsdage, uden opvarmning.
 // "Målet med dette temmelig hårde og mentalt kedelige program er at udvikle forholdet mellem kraft og frekvens og mental stamina."
-// Opvarmning 10 min M1-3
-2:00 DS M1-3
-1:00 Dia M1-3
-1:00 Hø-ben M1-3
-1:00 Ve-ben M1-3
-1:00 Telemark hop hvert 3. M1-3
-1:00 Telemark hop hvert 2. M1-3
-1:00 Telemark hop hvert tag M1-3
-1:00 DS-fraspark M1-3
-1:00 DS M1-3
-4:00 PAUSE-HOVEDSERIE
-== HOVEDSERIE ==
-// Hovedserie (38 min): 3 x (3 x 3 min / 1 min pause). Modstand 5-6-7 eller 6-7-8.
+// 38 min: 3 x (3 x 3 min / 1 min pause). Modstand 5-6-7 eller 6-7-8.
 // Prøv at lave lige mange watt uanset frekvens. Det er supervigtigt at frekvenstallene overholdes!
 3:00 Blok 1: DS M5 (alt 6) F40
 1:00 PAUSE
