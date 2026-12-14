@@ -654,6 +654,7 @@
 3:00 Blok 3: DS M7 (alt 8) F50
 1:00 PAUSE
 3:00 Blok 3: DS M7 (alt 8) F40 – sidste!
+1:00 PAUSE – slut
 
 # Kalibrering 8 min
 // Tre niveauer ved samme rate (F35) – dækker lav, middel og høj modstand. Samme indsats i NS og i vores app.
