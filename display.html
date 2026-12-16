@@ -145,7 +145,7 @@ textarea{width:100%;height:130px;background:var(--ta);color:var(--fg);border:1px
 </div>
 
 <div id="set">
-  <button id="bClose" class="pri">Luk indstillinger</button> <span class="note" style="margin-left:8px">Version 2.40</span>
+  <button id="bClose" class="pri">Luk indstillinger</button> <span class="note" style="margin-left:8px">Version 2.41</span>
   <h2>Felter</h2>
   <label><span>Antal felter</span><select id="nf"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
   <div id="fsel"></div>
@@ -229,6 +229,10 @@ textarea{width:100%;height:130px;background:var(--ta);color:var(--fg);border:1px
   <h2>Bluetooth</h2>
   <label><span><input type="checkbox" id="allDev" style="min-width:auto"> Vis alle Bluetooth-enheder</span></label>
   <p class="note">Normalt vises kun Nordic-maskiner (navn der starter med "NSTR"). Slå til, hvis listen er tom.</p>
+  <h2>Rå optagelse (til udviklere)</h2>
+  <label><span><input type="checkbox" id="rawOn" style="min-width:auto"> Optag rå data fra maskinen</span></label>
+  <p class="note">Gemmer hver eneste besked fra maskinen (ca. 16 pr. sekund), start og slut på hvert træk og hvert sekund de tal, appen viser. Bruges til at dele signalet med andre udviklere, fx Glide. Slå til før passet, træn som normalt, og tryk Eksportér bagefter. Optagelsen ligger kun i hukommelsen og forsvinder, hvis appen lukkes.</p>
+  <button id="rawExp">Eksportér rå optagelse</button> <button id="rawClr">Ryd</button> <span id="rawMsg" class="note"></span>
   <h2>Log</h2>
   <p class="note">Optages hvert sekund, mens timeren kører.</p>
   <button id="bCopy">Kopiér CSV</button> <button id="bClr">Ryd log</button>
@@ -254,7 +258,16 @@ function save(){try{localStorage.setItem('nsd1',JSON.stringify(S))}catch(e){}}
 
 /* ---------- signal processing ---------- */
 const PR=0.025;
-const P={s:0,m:0,disp:0,lastX:0,zeroRun:0,t0:null,tPrev:null,state:0,lo:1e9,hi:0,ht:0,
+// raw recording for other developers: every packet, every stroke, and once a second what the app shows
+const RAW={on:false,rows:[],info:null,t0:null};
+const rawT=t=>{if(RAW.t0==null)RAW.t0=t;return Math.round((t-RAW.t0)*1000)};
+function rawPush(r){if(RAW.on&&RAW.rows.length<400000)RAW.rows.push(r)}
+async function rawInfo(svc,nm){try{
+  const chars=await svc.getCharacteristics(),hx=dv=>[...new Uint8Array(dv.buffer)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  const L=[];for(const c of chars){const p=c.properties,pr=['read','write','writeWithoutResponse','notify','indicate'].filter(k=>p[k]).join('/');let v='';
+    if(p.read){try{v=hx(await c.readValue())}catch(e){v='(not readable)'}}L.push(c.uuid+' ['+pr+']'+(v?' = '+v:''))}
+  RAW.info={dev:(dev&&dev.name)||'',name:nm||'',svc:svc.uuid,chars:L}}catch(e){}}
+const P={s:0,m:0,disp:0,lastX:0,zeroRun:0,t0:null,tPrev:null,state:0,lo:1e9,lt:0,hi:0,ht:0,
   strokes:[],total:0,lastZeroT:0};
 const DR={buf:[],cur:[],rec:[],run:0,n:0,b:null,lastN:0};
 const med=a=>{const c=a.slice().sort((p,q)=>p-q);return c[Math.floor(c.length/2)]};
@@ -289,13 +302,13 @@ function onSample(raw,t){ // t in seconds
     if(DR.run>=2&&P.s>100){DR.cur.push((-ds-S.wA)/P.s);if(DR.cur.length>60)DR.cur.shift()}}
   P.m+=Math.min(1,dt/2.0)*(x-P.m);
   P.disp+=Math.min(1,dt/0.5)*(x-P.disp);
-  if(x===0&&P.zeroRun>16){P.state=0;P.lo=P.s;P.m*=0.9}
+  if(x===0&&P.zeroRun>16){P.state=0;P.lo=P.s;P.lt=t;P.m*=0.9}
   // --- power: K*w*(dw/dt + a + b*w), integrated per stroke cycle ---
   const bL=curB(),q=P.s>3?P.s*(S.wA+bL*P.s):0;
   if(P.s>3){W.I1+=P.s*dt;W.I2+=P.s*P.s*dt}if(T.running){W.sumE+=q*dt;W.sumT+=dt}
   const prom=Math.max(PR*P.m,6);
   if(P.state===0){
-    if(P.s<P.lo)P.lo=P.s;
+    if(P.s<P.lo){P.lo=P.s;P.lt=t}
     if(P.s-P.lo>=prom){P.state=1;P.hi=P.s;P.ht=t}
   }else{
     if(P.s>P.hi){P.hi=P.s;P.ht=t}
@@ -316,8 +329,9 @@ function onSample(raw,t){ // t in seconds
               W.lastT=t;if(T.running&&W.last>(session.maxW||0))session.maxW=W.last}}
           if(close){W.t0=t;W.s0=P.s;W.I1=0;W.I2=0}}
         if(T.running){session.strokes++;if(session.firstStrokeT==null)session.firstStrokeT=T.elapsed()}
+        if(RAW.on)rawPush([rawT(t),'stroke','','','',Math.round(W.last),'','',DR.b!=null?DR.b.toFixed(4):'',rawT(P.lt),rawT(P.ht),Math.round(P.hi),Math.round(P.lo),'']);
       }
-      P.state=0;P.lo=P.s;
+      P.state=0;P.lo=P.s;P.lt=t;
     }
   }
   if(T.running){
@@ -985,7 +999,10 @@ $('bHist').onclick=()=>{hMode='all';HS.on=false;HS.ids.clear();HS.armed=false;$(
 /* ---------- logging ---------- */
 let LOG=[];const HDR='t_s,spm,hastighed_raw,watt,slag,distance,fase,modstand,puls,bremse\n';
 let lastLog=0;
-function logRow(){
+function rawDisp(){if(!RAW.on||RAW.t0==null)return;const t=performance.now()/1000;if(t-(RAW.lastD||0)<1)return;RAW.lastD=t;
+  if($('set').classList.contains('open'))rawMsg();
+  rawPush([rawT(t),'disp','','',Math.round(spm(t)),Math.round(wattNow()),session.dist.toFixed(1),session.strokes,DR.b!=null?DR.b.toFixed(4):'','','','','','"'+String(timerState().phase||'').replace(/"/g,'')+'"'])}
+function logRow(){rawDisp();
   if(!T.running)return;const el=T.elapsed();if(el-lastLog<1)return;lastLog=el;
   const w=wattNow();
   LOG.push([el.toFixed(1),Math.round(spm(performance.now()/1000)),Math.round(P.disp),Math.round(w),session.strokes,session.dist.toFixed(1),(S.tmode==='prog'?('"'+timerState().phase.replace(/"/g,'')+'"'):timerState().phase.split(' ')[0]),S.level,hrNow()||'',DR.b!=null?DR.b.toFixed(3):''].join(','));
@@ -994,7 +1011,19 @@ function logRow(){
 }
 
 /* ---------- settings UI ---------- */
+function rawMsg(){const p=RAW.rows.filter(r=>r[1]==='pkt').length,st=RAW.rows.filter(r=>r[1]==='stroke').length;$('rawMsg').textContent=RAW.on||RAW.rows.length?(RAW.on?'Optager · ':'')+p+' beskeder, '+st+' træk':''}
+function rawCSV(){const I=RAW.info||{},h=['# Thorax Trainer Display '+(document.body.innerHTML.match(/Version [0-9.]+/)||[''])[0]+' – raw recording '+new Date().toISOString(),
+  '# BLE name: '+(I.dev||'?')+' · machine name (12EF73C5): '+(I.name||'?')+' · service: '+(I.svc||'902958ce-5516-459d-91a3-40e0e73ac884')];
+  (I.chars||[]).forEach(c=>h.push('# '+c));
+  h.push('# Constants: K='+S.wK+' a='+S.wA+' dC='+S.dC+' dN='+S.dN+' · type pkt = notification from 512387B1 (uint16 LE), stroke = detected stroke (drive_start/drive_end in ms, peak/trough in raw units, watt after this stroke), disp = what the app showed (1 per s)');
+  h.push('t_ms,type,raw_u16,hex,spm,watt,dist_m,strokes,brake_b,drive_start_ms,drive_end_ms,peak,trough,phase');
+  return h.join('\n')+'\n'+RAW.rows.map(r=>r.join(',')).join('\n')}
 function buildSettings(){
+  $('rawOn').checked=RAW.on;rawMsg();
+  $('rawOn').onchange=()=>{RAW.on=$('rawOn').checked;if(RAW.on&&BT.ch&&BT.ch.service)rawInfo(BT.ch.service,(S.known||{})[dev&&dev.id]||'');rawMsg()};
+  $('rawClr').onclick=()=>{RAW.rows=[];RAW.t0=null;RAW.lastD=0;rawMsg()};
+  $('rawExp').onclick=()=>{if(!RAW.rows.length){$('rawMsg').textContent='Ingen optagelse endnu';return}const d=new Date(),p=v=>String(v).padStart(2,'0');
+    exportFile('thorax_raa_'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+'-'+p(d.getMinutes())+'.csv',rawCSV())};
   const f=$('fsel');f.innerHTML='';
   const nfs=$('nf');nfs.value=String(S.nf);nfs.onchange=()=>{S.nf=parseInt(nfs.value);save();buildGrid();buildSettings()};
   for(let i=0;i<S.nf;i++){
@@ -1085,10 +1114,11 @@ async function attach(d,label,quiet){
   if(!ch)throw new Error('Datakarakteristik 512387B1 ikke fundet');
   if(!BT.chs.has(ch)){BT.chs.add(ch);ch.addEventListener('characteristicvaluechanged',e=>{
     if(e.target!==BT.ch)return; // only the newest connection feeds the display (no double counting)
-    const dv=e.target.value;if(dv.byteLength<2)return;
-    onSample(dv.getUint16(0,true),performance.now()/1000);
+    const dv=e.target.value;if(dv.byteLength<2)return;const tn=performance.now()/1000;
+    if(RAW.on)rawPush([rawT(tn),'pkt',dv.getUint16(0,true),[...new Uint8Array(dv.buffer)].map(b=>b.toString(16).padStart(2,'0')).join(''),'','','','','','','','','','']);
+    onSample(dv.getUint16(0,true),tn);
   })}
-  BT.ch=ch;
+  BT.ch=ch;if(RAW.on)await rawInfo(svc,nm);
   await ch.startNotifications();
   const shown=nm||dev.name||'enhed';const idp=(dev.id||'').slice(0,4).toUpperCase();
   setStatus('Forbundet: '+shown+' ('+idp+')',true);$('bConn').textContent='Afbryd';
@@ -1198,7 +1228,7 @@ $('bDemo').onclick=()=>{
   },60);
   $('bDemo').textContent='Stop demo';setStatus('Demo-signal (ikke maskinen)',true);
 };
-window.__test={LogDB,TS,recsAt,bestAt,recordsHTML,RD,pbLine,bestTest,kmSplits,backupJSON,testsAll,testNow,setDist:d=>{session.dist=d},getDist:()=>session.dist,showSummary,mainSplit,progBack,pause,tick,LOGn:()=>LOG.length,BT,livePayload:()=>livePayload(),HR,toTCX,saveSession,histIndex,DR,estLevel,curB,W,wattNow,wattAvg,PG,PROGS:()=>PROGS,progState,progAdvance,parsePrograms,onSample,P,T,S,session,startT,resetT,render,spm};
+window.__test={RAW,rawCSV,rawT,rawPush,LogDB,TS,recsAt,bestAt,recordsHTML,RD,pbLine,bestTest,kmSplits,backupJSON,testsAll,testNow,setDist:d=>{session.dist=d},getDist:()=>session.dist,showSummary,mainSplit,progBack,pause,tick,LOGn:()=>LOG.length,BT,livePayload:()=>livePayload(),HR,toTCX,saveSession,histIndex,DR,estLevel,curB,W,wattNow,wattAvg,PG,PROGS:()=>PROGS,progState,progAdvance,parsePrograms,onSample,P,T,S,session,startT,resetT,render,spm};
 
 /* ---------- init ---------- */
 const FONTS={
