@@ -55,7 +55,7 @@ button.stop{background:var(--bad);color:#210606;border-color:var(--bad);font-wei
 @media (orientation:landscape){#grid.n5 .tile:first-child{grid-column:1/3;grid-row:auto}}
 .tile.prog .val{white-space:normal;text-align:left;line-height:1.05;font-family:var(--nf);font-weight:var(--nw);overflow:hidden;display:flex;align-items:center;flex:1}
 .tile.prog .pb{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
-.tile.prog .nx{color:var(--nx);font-weight:600;font-size:clamp(15px,min(10cqh,5.2cqw),42px);line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1;min-width:0}
+.tile.prog .nx{color:var(--nx);font-weight:600;font-size:clamp(17px,min(20cqh,7.4cqw),60px);line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1;min-width:0}
 .tile.prog .cd{font-family:var(--nf);font-weight:var(--nw);font-variant-numeric:tabular-nums;font-size:calc(var(--nz)*min(15cqw,24cqh));line-height:1}
 .tile.prog .skip{position:absolute;top:4px;right:6px;min-height:44px;min-width:48px;padding:4px 12px;font-size:22px}
 .tile.prog .skip.back{right:62px}
@@ -145,7 +145,7 @@ textarea{width:100%;height:130px;background:var(--ta);color:var(--fg);border:1px
 </div>
 
 <div id="set">
-  <button id="bClose" class="pri">Luk indstillinger</button> <span class="note" style="margin-left:8px">Version 2.41</span>
+  <button id="bClose" class="pri">Luk indstillinger</button> <span class="note" style="margin-left:8px">Version 2.42</span>
   <h2>Felter</h2>
   <label><span>Antal felter</span><select id="nf"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
   <div id="fsel"></div>
@@ -463,7 +463,7 @@ function progState(){
   remTotal=(st.t!=null?main:0);for(let j=PG.i+1;j<p.steps.length;j++)if(p.steps[j].t!=null)remTotal+=p.steps[j].t;
   const lab=s=>s.txt+(s.M?' · M'+s.M:'')+(s.F?' · F'+s.F:'');
   const durTxt=s=>s.t!=null?mmss(s.t):s.d!=null?s.d+' m':'åben';
-  return{st,nx,main,isTime,remTotal,text:PG.done?'FÆRDIG':lab(st),next:nx?('Næste: '+lab(nx)+' '+durTxt(nx)):'Sidste trin',
+  return{st,nx,main,isTime,remTotal,text:PG.done?'FÆRDIG':lab(st),next:nx?('Next: '+lab(nx)+' '+durTxt(nx)):'Sidste trin',
     pos:(PG.i+1)+'/'+p.steps.length,name:p.name,cls:PG.done?'done':st.pause?'rest':'work'};
 }
 
@@ -650,6 +650,10 @@ function render(){
   });
 }
 
+// "Next" line: as large as the tile allows, shrunk step by step until it fits in 2 lines
+function setNx(nx,txt){txt=String(txt||'').replace(/-/g,'\u2011').replace(/\//g,'/\u200b');
+  const w=nx.clientWidth;if(nx._t===txt&&nx._w===w)return;nx._t=txt;nx._w=w;nx.textContent=txt;nx.style.fontSize='';
+  let fs=parseFloat(getComputedStyle(nx).fontSize);for(let i=0;i<12&&fs>15&&nx.scrollHeight>nx.clientHeight+1;i++){fs=Math.max(15,fs*0.9);nx.style.fontSize=fs+'px'}}
 function renderProg(t){
   const g=S.tmode==='prog'?progState():null;
   const lab=t.querySelector('.lab'),ve=t.querySelector('.val'),nx=t.querySelector('.nx'),cd=t.querySelector('.cd');
@@ -664,7 +668,7 @@ function renderProg(t){
     // big: the live countdown/progress; small (right): the goal itself
     ve.textContent=c;{const L=Math.max(4,c.length);if(ve.dataset.L!==String(L)){ve.dataset.L=String(L);ve.dataset.t='';
       ve.style.fontSize='calc(var(--nz)*min('+(150/L).toFixed(1)+'cqw,46cqh))'}}
-    {const pl=pbLine();nx.textContent=pl?pl.txt:sub;nx.style.color=pl?(pl.ahead?'var(--acc)':'#e5484d'):''}cd.textContent=title;cd.style.fontSize='calc(var(--nz)*min(9cqw,13cqh))';cd.style.color='var(--mut)';t.className='tile prog '+(m==='up'?'':ts.cls);
+    {const pl=pbLine();setNx(nx,pl?pl.txt:sub);nx.style.color=pl?(pl.ahead?'var(--acc)':'#e5484d'):''}cd.textContent=title;cd.style.fontSize='calc(var(--nz)*min(9cqw,13cqh))';cd.style.color='var(--mut)';t.className='tile prog '+(m==='up'?'':ts.cls);
     t.querySelectorAll('.skip').forEach(sk=>sk.style.display='none');return}
   t.querySelectorAll('.skip').forEach(sk=>sk.style.display='');{const bk=t.querySelector('.skip.back');if(bk)bk.style.visibility=(PG.i>0||PG.done)?'':'hidden'}
   cd.style.fontSize='';cd.style.color='';
@@ -672,7 +676,7 @@ function renderProg(t){
   if(ve.dataset.t!==g.text){ve.dataset.t=g.text;ve.textContent=g.text.replace(/-/g,'\u2011').replace(/\//g,'/\u200b');const L=Math.max(6,g.text.length);
     // fit text: approx 0.5em per char, up to 2 lines
     const one=170/L, two=340/L;ve.style.fontSize='calc(var(--nz)*'+(L<=14?'min('+one.toFixed(1)+'cqw,34cqh)':'min('+two.toFixed(1)+'cqw,20cqh)')+')'}
-  {const pl=pbLine();nx.textContent=pl?pl.txt:g.next;nx.style.color=pl?(pl.ahead?'var(--acc)':'#e5484d'):''}
+  {const pl=pbLine();setNx(nx,pl?pl.txt:g.next);nx.style.color=pl?(pl.ahead?'var(--acc)':'#e5484d'):''}
   cd.textContent=g.isTime?mmss(g.main):Math.round(g.main)+' m';
   t.className='tile prog '+g.cls;
 }
@@ -1228,7 +1232,7 @@ $('bDemo').onclick=()=>{
   },60);
   $('bDemo').textContent='Stop demo';setStatus('Demo-signal (ikke maskinen)',true);
 };
-window.__test={RAW,rawCSV,rawT,rawPush,LogDB,TS,recsAt,bestAt,recordsHTML,RD,pbLine,bestTest,kmSplits,backupJSON,testsAll,testNow,setDist:d=>{session.dist=d},getDist:()=>session.dist,showSummary,mainSplit,progBack,pause,tick,LOGn:()=>LOG.length,BT,livePayload:()=>livePayload(),HR,toTCX,saveSession,histIndex,DR,estLevel,curB,W,wattNow,wattAvg,PG,PROGS:()=>PROGS,progState,progAdvance,parsePrograms,onSample,P,T,S,session,startT,resetT,render,spm};
+window.__test={setNx,RAW,rawCSV,rawT,rawPush,LogDB,TS,recsAt,bestAt,recordsHTML,RD,pbLine,bestTest,kmSplits,backupJSON,testsAll,testNow,setDist:d=>{session.dist=d},getDist:()=>session.dist,showSummary,mainSplit,progBack,pause,tick,LOGn:()=>LOG.length,BT,livePayload:()=>livePayload(),HR,toTCX,saveSession,histIndex,DR,estLevel,curB,W,wattNow,wattAvg,PG,PROGS:()=>PROGS,progState,progAdvance,parsePrograms,onSample,P,T,S,session,startT,resetT,render,spm};
 
 /* ---------- init ---------- */
 const FONTS={
