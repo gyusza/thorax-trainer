@@ -145,14 +145,14 @@ textarea{width:100%;height:130px;background:var(--ta);color:var(--fg);border:1px
 </div>
 
 <div id="set">
-  <button id="bClose" class="pri">Luk indstillinger</button> <span class="note" style="margin-left:8px">Version 2.42</span>
+  <button id="bClose" class="pri">Luk indstillinger</button> <span class="note" style="margin-left:8px">Version 2.43</span>
   <h2>Felter</h2>
   <label><span>Antal felter</span><select id="nf"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
   <div id="fsel"></div>
   <h2>Krop og maskine</h2>
   <label><span>Navn (på pas)</span><input type="text" id="user" placeholder="fx Jannik"></label>
   <label><span>Kropsvægt (kg)</span><input type="number" id="kg" inputmode="decimal" min="30" max="200"></label>
-  <p class="note">Distance, hastighed og tid/1000 m beregnes som i Nordic Strong-appen: v = 0,299 · watt<sup>0,61</sup> m/s, kun mens der trækkes (markeret "≈NS").</p>
+  <p class="note">Distance, hastighed og tid/1000 m og /500 m beregnes som i Nordic Strong-appen: v = 0,299 · watt<sup>0,61</sup> m/s, kun mens der trækkes (markeret "≈NS").</p>
   <p class="note">Watt beregnes fysisk pr. slag: K · ω · (dω/dt + a + b(modstand)·ω), kalibreret mod Nordic Strong-appen (parvise sessioner okt.–nov. 2026 på to maskiner: distance ±2 %, watt ±10 %). Modstanden måles automatisk ud fra, hvor hurtigt svinghjulet bremses.</p>
   <details><summary class="note">Avanceret: watt-konstanter</summary>
   <label><span>K (kalibrering)</span><input type="number" id="wK" step="0.00001"></label>
@@ -587,6 +587,8 @@ const FIELDS={
   dist:{lab:'Distance',f:()=>[Math.round(session.dist),'m'+U()]},
   pace1k:{lab:'Tid/1000 m (nu)',f:()=>{const v=nsSpeed(wattNow());return[v>0.2?mmss(1000/v):'—','/1000 m'+U()]}},
   avgpace1k:{lab:'Gns tid/1000 m',f:()=>[session.dist>5&&session.speedN>0?mmss(session.speedN/session.dist*1000):'—','/1000 m'+U()]},
+  pace500:{lab:'Tid/500 m (nu)',f:()=>{const v=nsSpeed(wattNow());return[v>0.2?mmss(500/v):'—','/500 m'+U()]}},
+  avgpace500:{lab:'Gns tid/500 m',f:()=>[session.dist>5&&session.speedN>0?mmss(session.speedN/session.dist*500):'—','/500 m'+U()]},
   watt:{lab:'Watt',f:()=>[String(Math.round(wattNow())),(S.autoM&&DR.b!=null)?'W · målt M'+lvlTxt(DR.b):'W · M'+S.level]},
   drag:{lab:'Målt modstand',f:()=>[DR.b!=null?'M'+lvlTxt(DR.b):'—',DR.b!=null?'bremse '+DR.b.toFixed(3):'træk et par slag']},
   avgwatt:{lab:'Gns watt',f:()=>{const a=wattAvg();return[a==null?'—':String(Math.round(a)),'W']}},
