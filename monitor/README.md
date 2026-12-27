@@ -1,21 +1,45 @@
 # Ski Machine Monitor
 
-Basic browser app for the NRTHRN Strong / Nordic Strong / Thorax Trainer ski machine.
+Browser training app for the NRTHRN Strong / Nordic Strong / Thorax Trainer ski machine. Live at https://ski.gyula.dk.
 This folder is an addition to a fork of jhelweg-lab/thorax-trainer, whose own files are unchanged.
-Everything is in `index.html`: no build step, no dependencies, nothing leaves the browser.
+No build step and no dependencies. Tested with a simulated machine only, not yet with a real one.
 
-Status: tested with a simulated machine only, not yet with a real one.
+## Use
 
-## Try it
+Chrome or Edge on a computer or Android, or the Bluefy app on iPhone/iPad (Safari has no Web Bluetooth).
+Close the official app first, since the machine accepts one connection. Pull the handles to wake it, then press Connect.
 
-1. Open https://ski.gyula.dk in Chrome or Edge (computer or Android), or in the Bluefy app on iPhone/iPad.
-   Safari has no Web Bluetooth. On a computer you can also run `python3 -m http.server 8000` in this folder
-   and open http://localhost:8000.
-2. Close the official app. The machine accepts one connection at a time.
-3. Pull the handles a few times to wake the machine, press Connect and pick `NSTR…` or `Thorex…`.
-4. Not listed? Tick "List every Bluetooth device" under Connection details.
+- **Train**: free session, time goal, distance goal, recommendations.
+- **Workouts**: 13 built-in workouts, search and filters, saved workouts, and an interval builder.
+- **Plans**: three training plans with calendar export, and monthly challenges.
+- **Activity**: history, power and heart-rate charts, records, levels, trophies. Exports TCX (Strava, Garmin) and CSV.
+- **Settings**: threshold power, sounds, Spotify, backup, connection log.
 
-If it connects but the numbers look wrong, download the recording and keep the connection details text.
+Everything is stored in the browser. Nothing is sent anywhere except to Spotify, if you connect it.
+
+## Workout text format
+
+The builder has a form and a text view. Text can hold several workouts, each starting with `#`.
+
+    # Threshold 4 x 4
+    level: Intermediate
+    focus: Threshold
+    playlist: https://open.spotify.com/playlist/...
+    5:00 Warm up | 50-60% | M3
+    4x [
+      4:00 Hard | 180-200W | 45spm | M6 | song: Title – Artist https://open.spotify.com/track/... @0:30
+      2:00 Easy | <120W | <150bpm
+    ]
+
+Lengths: `4:00`, `45s`, `3min`, `500m`, `2km`, `open`. Targets: `180-200W`, `95-105%` of threshold, `45spm` or `F45`,
+`150-160bpm`, `M6` (resistance, shown only). Ranges can be `<120` or `>200`. Repeats can also be written on one line:
+`3x [1:00 Hard M7 F45, 0:30 Rest]`.
+
+## Spotify
+
+Needs Premium and your own free Client ID (steps are in Settings). The redirect URI is `https://ski.gyula.dk/`.
+The app remote-controls Spotify on your phone or another device. An interval with a song starts that song;
+other intervals continue the playlist where it left off. Spotify's own generated mixes can't be read by apps.
 
 ## Protocol
 
@@ -27,10 +51,10 @@ Found by jhelweg-lab, https://github.com/jhelweg-lab/thorax-trainer. The code in
 | Flywheel speed, notify, uint16 little-endian, about every 60 ms | starts with `512387b1` |
 | Machine name, read, text | starts with `12ef73c5` |
 
-The machine sends only flywheel speed. Stroke rate, watts, speed and distance are calculated here, using
-that project's calibration constants, so watts and distance are estimates and may differ from the official app.
-The app never writes to the machine.
+The machine sends only flywheel speed. Stroke rate, watts, speed and distance are calculated here with that project's
+calibration constants, so they are estimates. The app never writes to the machine.
 
-## Test
+## Develop
 
-`node test.mjs` checks the calculations against a simulated flywheel with known watts.
+`node test.mjs` tests the calculations, text format, interval engine and records.
+`python3 serve.py 8000 .` serves the folder at http://127.0.0.1:8000.
