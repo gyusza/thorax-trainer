@@ -56,7 +56,8 @@ function deviceCard() {
     btn(link.connected ? 'Disconnect' : 'Connect', () => link.connected ? link.stop() : connect(), link.connected || link === strap ? '' : 'main', { disabled: link.busy || !supported() }));
   return h('section.card', { id: 'devices' },
     !supported() && h('p.bad', 'This browser has no Web Bluetooth. Use Chrome or Edge on a computer or Android, or the Bluefy app on iPhone and iPad.'),
-    line('Ski machine', machine, () => { stopDemo(); machine.connect(showAll); }), line('Heart-rate strap', strap, () => strap.connect()),
+    line('Ski machine', machine, () => { stopDemo(); machine.connect(showAll); }), line('Heart rate: Polar watch or strap', strap, () => strap.connect()),
+    !strap.connected && h('details.small', h('summary', 'Use your Polar watch for heart rate'), h('ol', h('li', 'On the watch choose Start training and pick your sport, but don\'t start yet.'), h('li', 'Open the quick menu or Settings and turn on Share heart rate (on some watches: Share HR with other devices).'), h('li', 'Press Connect here and pick the watch, then accept on the watch.'), h('li', 'Start recording on the watch as usual. It keeps sharing while it records.'))),
     h('div.row', !machine.connected && btn(demo ? 'Stop demo' : 'Try with demo data', toggleDemo, 'plain'),
       !machine.connected && supported() && h('label.c.small', h('input', { type: 'checkbox', checked: showAll, onchange: e => showAll = e.target.checked }), 'List every Bluetooth device')));
 }
@@ -327,6 +328,11 @@ function lineChart(s, col, label, unit) {
     onpointerleave: () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); } }, g, tip);
   return h('section.card', h('h3', `${label} (${unit})`), box);
 }
+function polarCard(s) {   // Polar has no way for other apps to write a distance, so make typing it in quick
+  const km = (s.dist / 1000).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+  return h('section.card', h('h3', 'Add to Polar Flow'), h('div.row.between', h('b', km + ' km'), btn('Copy distance', attempt(async () => { await navigator.clipboard.writeText(km); toast('Copied ' + km + '. Paste it into the distance of this session in Polar Flow.'); }))),
+    h('p.small.dim', 'Polar does not let other apps change a session, so this step stays manual.'));
+}
 pages.session = id => {
   const s = sessions.find(x => x.id === id); if (!s) return pages.activity();
   const res = W.stepResults(s.samples, s.steps, s.threshold), hr = res.some(r => r.hr), tile = (l, v) => h('div.tile.s', h('span', l), h('b', v));
@@ -334,7 +340,8 @@ pages.session = id => {
     h('div.grid', tile('Time', W.clock(s.time)), tile('Distance (est.)', W.distance(s.dist)), tile('Average watts', Math.round(s.watts)), tile('Strokes/min', Math.round(s.spm)), s.hr ? tile('Heart rate', Math.round(s.hr)) : tile('Strokes', s.strokes), tile('On target', s.hit === null ? '–' : Math.round(s.hit * 100) + '%')),
     lineChart(s, 1, 'Power', 'W'), hr && lineChart(s, 4, 'Heart rate', 'bpm'),
     h('section.card', h('h3', 'Intervals'), h('div.scroll', h('table', h('thead', h('tr', ['Interval', 'Time', 'Metres', 'Watts', 'Spm', hr && 'Bpm', 'On target'].filter(Boolean).map(t => h('th', { scope: 'col' }, t)))), h('tbody', res.map(r => h('tr', [r.step.name + (r.step.round ? ' ' + r.step.round : ''), W.clock(r.time), Math.round(r.dist), Math.round(r.watts), Math.round(r.spm), hr && Math.round(r.hr), r.hit === null ? '–' : Math.round(r.hit * 100) + '%'].filter(x => x !== false).map(t => h('td', String(t))))))))),
-    h('div.row', btn('Export for Strava or Garmin', () => download(fileName(s) + '.tcx', W.toTCX(s), 'application/xml')), btn('Export CSV', () => download(fileName(s) + '.csv', W.toCSV(s), 'text/csv')),
+    polarCard(s),
+    h('div.row', btn('Export for Strava', () => download(fileName(s) + '.tcx', W.toTCX(s), 'application/xml')), btn('Export CSV', () => download(fileName(s) + '.csv', W.toCSV(s), 'text/csv')),
       confirmButton('Delete', 'Tap again to delete', attempt(async () => { await deleteSession(s.id); sessions = await allSessions(); go('activity'); })))];
 };
 

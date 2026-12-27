@@ -12,7 +12,7 @@ Close the official app first, since the machine accepts one connection. Pull the
 - **Train**: free session, time goal, distance goal, recommendations.
 - **Workouts**: 13 built-in workouts, search and filters, saved workouts, and an interval builder.
 - **Plans**: three training plans with calendar export, and monthly challenges.
-- **Activity**: history, power and heart-rate charts, records, levels, trophies. Exports TCX (Strava, Garmin) and CSV.
+- **Activity**: history, power and heart-rate charts, records, levels, trophies. Exports TCX (Strava) and CSV.
 - **Settings**: threshold power, sounds, Spotify, backup, connection log.
 
 Everything is stored in the browser. Nothing is sent anywhere except to Spotify, if you connect it.
@@ -40,6 +40,12 @@ Lengths: `4:00`, `45s`, `3min`, `500m`, `2km`, `open`. Targets: `180-200W`, `95-
 Needs Premium and your own free Client ID (steps are in Settings). The redirect URI is `https://ski.gyula.dk/`.
 The app remote-controls Spotify on your phone or another device. An interval with a song starts that song;
 other intervals continue the playlist where it left off. Spotify's own generated mixes can't be read by apps.
+
+## Polar
+
+A Polar watch with heart rate sharing can send live heart rate to this app while it records its own session (not yet tried).
+Polar's AccessLink API (v3 and v4) is read-only and Polar Flow has no session import, so distance has to be typed into
+Flow. Each finished session has a button that copies it.
 
 ## Protocol
 

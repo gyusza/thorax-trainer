@@ -84,6 +84,6 @@ export function heartLink(onBeat, onChange, log) {
     await withTimeout(c.startNotifications(), 12000);
     return d.name || 'heart-rate strap';
   }, onChange, log);
-  link.connect = () => link.pick({ filters: [{ services: ['heart_rate'] }] }, 'Pick your heart-rate strap');
+  link.connect = () => link.pick({ filters: [{ services: ['heart_rate'] }] }, 'Pick your watch or strap');
   return link;
 }
